@@ -751,6 +751,39 @@ export async function sendSeekerShortlistAlert({
   }, "sendSeekerShortlistAlert")
 }
 
+// ─── Employer: verification nudge ────────────────────────────────────────────
+
+export async function sendEmployerVerificationNudgeEmail({
+  email, companyName, contactPerson, daysSinceRegistration,
+}: { email: string; companyName: string; contactPerson?: string | null; daysSinceRegistration: number }) {
+  if (!email) return
+  const name = contactPerson || companyName
+  const body = `
+    <h2 style="margin:0 0 4px;color:#d97706;font-size:20px">⏳ Complete your verification</h2>
+    <p style="margin:0 0 16px;color:#6b7280;font-size:14px">Hi ${name},</p>
+    <p style="margin:0 0 20px;color:#4b5563;font-size:14px;line-height:1.6">
+      You registered <strong>${companyName}</strong> on Jobs24India ${daysSinceRegistration} day${daysSinceRegistration > 1 ? "s" : ""} ago but haven't uploaded your verification documents yet.
+    </p>
+    <div style="background:#fffbeb;border:1px solid #fde68a;border-radius:12px;padding:20px;margin-bottom:24px">
+      <h3 style="margin:0 0 10px;color:#374151;font-size:14px">Why verify?</h3>
+      <ul style="margin:0;padding-left:20px;color:#4b5563;font-size:14px;line-height:1.5">
+        <li style="margin-bottom:6px"><strong>Post jobs</strong> and get candidates immediately</li>
+        <li style="margin-bottom:6px"><strong>Access candidate contacts</strong> to call them directly</li>
+        <li>Get a <strong>Verified badge</strong> — seekers trust verified employers more</li>
+      </ul>
+    </div>
+    <p style="margin:0 0 20px;color:#4b5563;font-size:14px">Just upload one document (GST certificate, Udyam registration, or any company ID) to get verified within 24 hours.</p>
+    ${btn(`${APP_URL}/employer/profile`, "Upload Documents Now", "#d97706")}
+    <p style="margin:24px 0 0;color:#6b7280;font-size:13px">Need help? Reply to this email or WhatsApp us at <a href="https://wa.me/918800929721" style="color:#1a3461">+91 88009 29721</a></p>
+  `
+  await send({
+    from: `Jobs24India <${FROM}>`,
+    to: email,
+    subject: `Complete your verification to start hiring — ${companyName}`,
+    html: emailShell(body),
+  }, "sendEmployerVerificationNudgeEmail")
+}
+
 // ─── Inbound admin alerts ─────────────────────────────────────────────────────
 
 /**

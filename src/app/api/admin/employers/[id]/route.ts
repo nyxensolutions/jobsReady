@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server"
 import { prisma } from "@/lib/db"
-import { sendEmployerOnboardingCompleteEmail, sendEmployerVerificationRejectedAlert } from "@/lib/email"
-import { sendEmployerOnboardingWhatsApp } from "@/lib/whatsapp"
+import { sendEmployerOnboardingCompleteEmail, sendEmployerVerificationRejectedAlert, sendEmployerVerificationNudgeEmail } from "@/lib/email"
+import { sendEmployerOnboardingWhatsApp, sendEmployerVerifyNudgeWhatsApp } from "@/lib/whatsapp"
 import { sendPushToUser } from "@/lib/push"
 import { assertAdmin } from "@/lib/admin"
 
@@ -12,7 +12,28 @@ export async function PATCH(
   const { id } = await params
   if (!await assertAdmin()) return NextResponse.json({ error: "Forbidden" }, { status: 403 })
 
-  const { action } = await req.json() // "verify" | "reject" | "suspend"
+  const { action } = await req.json() // "verify" | "reject" | "suspend" | "nudge"
+
+  // "nudge" does not change status — handle separately
+  if (action === "nudge") {
+    const emp = await prisma.employerProfile.findUnique({
+      where: { id },
+      include: { user: { select: { email: true, phone: true } } },
+    })
+    if (!emp) return NextResponse.json({ error: "Not found" }, { status: 404 })
+    if (emp.status !== "PENDING") return NextResponse.json({ error: "Only PENDING employers can be nudged" }, { status: 400 })
+
+    const days = Math.floor((Date.now() - emp.createdAt.getTime()) / 86400000)
+    const phone = emp.contactPhone ?? emp.user.phone
+    const name = emp.contactPerson ?? emp.companyName
+    await Promise.allSettled([
+      emp.user.email
+        ? sendEmployerVerificationNudgeEmail({ email: emp.user.email, companyName: emp.companyName, contactPerson: emp.contactPerson, daysSinceRegistration: days })
+        : Promise.resolve(),
+      phone ? sendEmployerVerifyNudgeWhatsApp(phone, name, emp.companyName) : Promise.resolve(),
+    ])
+    return NextResponse.json({ success: true, action: "nudge" })
+  }
 
   const statusMap: Record<string, string> = {
     verify:  "VERIFIED",

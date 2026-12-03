@@ -362,6 +362,25 @@ export async function sendEmployerApplicationWhatsApp(
 }
 
 /**
+ * Employer: nudge to upload verification documents. UTILITY.
+ *
+ * Template `employer_verify_nudge_v1` must be approved on the Meta WABA before
+ * this will deliver. Body (proposed):
+ *   "Hi {{1}}, your Jobs24India employer account for {{2}} is pending
+ *    verification. Upload one document to get verified and start posting jobs:
+ *    jobs24india.com/employer/profile"
+ */
+export async function sendEmployerVerifyNudgeWhatsApp(
+  phone: string,
+  contactPerson: string,
+  companyName: string
+) {
+  return sendWhatsAppTemplate(phone, "employer_verify_nudge_v1", [
+    contactPerson, companyName,
+  ])
+}
+
+/**
  * Employer: account verified / onboarding complete.
  *
  * Body is "Hi {{1}}, your employer profile for {{2}} … has been approved",

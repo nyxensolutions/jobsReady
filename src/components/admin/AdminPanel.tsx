@@ -5,7 +5,7 @@ import {
   CheckCircle, XCircle, Star, StarOff, ExternalLink, Phone,
   Building2, MapPin, Tag, Users, ChevronDown, ChevronUp,
   FileText, Globe, Loader2, AlertTriangle, LogOut, Eye, PlusCircle, Bell, Briefcase,
-  Pencil, PhoneOff,
+  Pencil, PhoneOff, MessageSquare,
 } from "lucide-react"
 import AddEmployerForm from "./AddEmployerForm"
 import AddSeekerForm from "./AddSeekerForm"
@@ -644,6 +644,11 @@ export default function AdminPanel() {
                         <div className="flex items-center gap-2 shrink-0 flex-wrap justify-end">
                           {empTab === "PENDING" && (
                             <>
+                              <button onClick={() => empAction(emp.id, "nudge")} disabled={!!actioning}
+                                title="Send email + WhatsApp reminder to upload verification documents"
+                                className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold text-amber-700 border border-amber-200 rounded-lg hover:bg-amber-50 transition-colors disabled:opacity-50">
+                                <MessageSquare size={15} /> Nudge
+                              </button>
                               <button onClick={() => empAction(emp.id, "reject")} disabled={!!actioning}
                                 className="flex items-center gap-1.5 px-3 py-1.5 text-sm font-semibold text-red-600 border border-red-200 rounded-lg hover:bg-red-50 transition-colors disabled:opacity-50">
                                 <XCircle size={15} /> Reject

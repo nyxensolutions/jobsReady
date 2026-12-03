@@ -26,6 +26,8 @@ on:
     - cron: "30 2 * * *"
     # 10:00 IST Monday — employer weekly summary.
     - cron: "30 4 * * 1"
+    # 10:00 IST Wednesday — nudge unverified employers to upload documents.
+    - cron: "30 4 * * 3"
     # 01:00 IST — expire jobs and lapse subscriptions overnight.
     - cron: "30 19 * * *"
   workflow_dispatch:
@@ -34,7 +36,7 @@ on:
         description: Which task to run now
         required: true
         type: choice
-        options: [seeker-digest, employer-weekly, expire-jobs, expire-subscriptions]
+        options: [seeker-digest, employer-weekly, expire-jobs, expire-subscriptions, employer-verify-nudge]
 
 jobs:
   run:
@@ -46,6 +48,7 @@ jobs:
           case "${{ github.event.schedule }}" in
             "30 2 * * *")  TASKS="seeker-digest" ;;
             "30 4 * * 1")  TASKS="employer-weekly" ;;
+            "30 4 * * 3")  TASKS="employer-verify-nudge" ;;
             "30 19 * * *") TASKS="expire-jobs expire-subscriptions" ;;
             *)             TASKS="${{ inputs.task }}" ;;
           esac

@@ -5,6 +5,7 @@ import { routing } from "@/i18n/routing"
 import Header from "@/components/layout/Header"
 import Footer from "@/components/layout/Footer"
 import SeekerBottomNav from "@/components/layout/SeekerBottomNav"
+import AndroidInstallBanner from "@/components/layout/AndroidInstallBanner"
 import { getServerSession } from "@/lib/firebase/session"
 import { prisma } from "@/lib/db"
 
@@ -47,12 +48,15 @@ export default async function LocaleLayout({ children, params }: Props) {
   const [messages, session] = await Promise.all([getMessages(), getServerSession()])
   const initialAuth = session ? await getInitialAuth(session.uid) : null
 
+  const showAppBanner = !initialAuth || initialAuth.role === "SEEKER"
+
   return (
     <NextIntlClientProvider messages={messages}>
       <Header initialAuth={initialAuth} />
       <main className="flex-1">{children}</main>
       <Footer userRole={initialAuth?.role ?? null} />
       <SeekerBottomNav />
+      {showAppBanner && <AndroidInstallBanner />}
     </NextIntlClientProvider>
   )
 }
