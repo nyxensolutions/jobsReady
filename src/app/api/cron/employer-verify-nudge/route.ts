@@ -25,14 +25,15 @@ export async function GET(req: NextRequest) {
   const minAge = new Date(now.getTime() - 2 * 24 * 60 * 60 * 1000)   // 2 days ago
   const maxAge = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000)  // 30 days ago
 
-  const pending = await prisma.employerProfile.findMany({
+  const rawPending = await prisma.employerProfile.findMany({
     where: {
       status: "PENDING",
       createdAt: { lte: minAge, gte: maxAge },
-      docUrls: { equals: [] },
     },
     include: { user: { select: { email: true, phone: true } } },
   })
+  // docUrls: { equals: [] } doesn't reliably match empty Postgres arrays in Prisma
+  const pending = rawPending.filter(emp => emp.docUrls.length === 0)
 
   let nudged = 0
 
