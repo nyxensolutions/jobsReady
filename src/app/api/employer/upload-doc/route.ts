@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server"
 import { getServerSession } from "@/lib/firebase/session"
 import { supabaseStorage } from "@/lib/supabase/storage"
 import { prisma } from "@/lib/db"
+import { sendAdminDocUploadAlert } from "@/lib/email"
 
 export async function POST(req: NextRequest) {
   const session = await getServerSession()
@@ -50,6 +51,15 @@ export async function POST(req: NextRequest) {
     where: { userId: session.uid },
     data: { docUrls: [...existing, publicUrl] },
   })
+
+  // Alert admins on first doc upload so they know to review
+  if (existing.length === 0) {
+    void sendAdminDocUploadAlert({
+      companyName: employer.companyName,
+      contactPerson: employer.contactPerson,
+      employerId: employer.id,
+    })
+  }
 
   return NextResponse.json({ docUrl: publicUrl, docType })
 }

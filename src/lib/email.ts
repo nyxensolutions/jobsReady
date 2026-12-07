@@ -863,3 +863,40 @@ export async function sendAdminNewEmployerAlert({
     `,
   }, "sendAdminNewEmployerAlert")
 }
+
+/**
+ * Fired when an employer uploads their FIRST verification document.
+ * Lets admins know the employer is ready to review without polling the panel.
+ */
+export async function sendAdminDocUploadAlert({
+  companyName,
+  contactPerson,
+  employerId,
+}: {
+  companyName: string
+  contactPerson?: string | null
+  employerId: string
+}) {
+  const to = adminRecipients()
+  if (to.length === 0) return
+
+  await send({
+    from: `Jobs24India <${FROM}>`,
+    to,
+    subject: `Docs uploaded — ${companyName} is ready for verification`,
+    html: `
+      <div style="font-family:sans-serif;max-width:560px;margin:0 auto;padding:32px 24px">
+        <h2 style="color:#1a3461;margin:0 0 8px">Employer ready for verification</h2>
+        <p style="color:#6b7280;margin:0 0 24px">
+          <strong>${companyName}</strong>${contactPerson ? ` (${contactPerson})` : ""} has uploaded their first verification document.
+          Review and approve or reject from the admin panel.
+        </p>
+        <a href="${APP_URL}/en/admin"
+           style="display:inline-block;background:#1a3461;color:#fff;text-decoration:none;padding:12px 24px;border-radius:8px;font-weight:600">
+          Verify in Admin Panel →
+        </a>
+        <p style="color:#9ca3af;font-size:12px;margin-top:32px">Jobs24India · internal notification</p>
+      </div>
+    `,
+  }, "sendAdminDocUploadAlert")
+}
