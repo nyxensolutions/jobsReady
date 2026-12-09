@@ -2,6 +2,7 @@ import { redirect } from "next/navigation"
 import { Link } from "@/i18n/navigation"
 import { getTranslations } from "next-intl/server"
 import { getServerSession } from "@/lib/firebase/session"
+import JobAlertsOptIn from "@/components/seeker/JobAlertsOptIn"
 import { prisma } from "@/lib/db"
 import { liveJobWhere } from "@/lib/jobListingQuery"
 import {
@@ -165,6 +166,15 @@ export default async function SeekerDashboardPage() {
       </div>
 
       <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col gap-5">
+
+        {/*
+          WhatsApp is the only channel that reaches most seekers: SMS cannot
+          be delivered until DLT content templates are registered, and 7 of 66
+          seekers have an email. The consent switch existed only inside the
+          profile page's collapsed preferences panel, so one person had found
+          it. This asks where people already are.
+        */}
+        <JobAlertsOptIn initial={dbUser.whatsappOptIn} hasPhone={Boolean(dbUser.phone)} />
 
         {/* Profile completion banner */}
         {!profileComplete && (

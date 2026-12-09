@@ -20,6 +20,20 @@ import { logMessage } from "./messageLog"
 const TF_API_KEY   = process.env.TWOFACTOR_API_KEY  ?? ""
 const TF_SENDER_ID = process.env.TWOFACTOR_SENDER_ID ?? "JBSRDY"
 
+/**
+ * Off until DLT content templates are approved.
+ *
+ * Every send currently comes back "Missing TemplateName value" — 24 of them in
+ * a fortnight, one per notification, each written to message_logs as a
+ * failure. That is not a useful signal repeated two dozen times; it is noise
+ * that buries the failures worth seeing, and every one of them costs a request
+ * to a provider that was never going to deliver.
+ *
+ * Set SMS_ENABLED=1 the day the templates are live. Nothing else needs to
+ * change: the senders below already build the right calls.
+ */
+const SMS_ENABLED = process.env.SMS_ENABLED === "1"
+
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
 function cleanPhone(phone: string): string {
@@ -47,6 +61,12 @@ export async function sendSms(
   /** Template or helper name, for grouping sends by purpose in message_logs. */
   template = "sms"
 ): Promise<SmsResult> {
+  if (!SMS_ENABLED) {
+    // Logged, not silent: a channel that is off on purpose should still be
+    // visible to anyone reading message_logs wondering why nothing arrived.
+    logMessage({ channel: "SMS", template, recipient: phone ?? "", ok: false, error: "SMS_DISABLED_NO_DLT_TEMPLATE" })
+    return { ok: false, error: "SMS_DISABLED_NO_DLT_TEMPLATE" }
+  }
   if (!TF_API_KEY) {
     console.warn("[sms] TWOFACTOR_API_KEY not set — skipping SMS")
     logMessage({ channel: "SMS", template, recipient: phone ?? "", ok: false, error: "NO_API_KEY" })
