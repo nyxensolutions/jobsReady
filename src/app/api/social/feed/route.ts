@@ -29,7 +29,7 @@ import { salaryRangeError } from "@/lib/salary"
  * sign up employers, and that signal is only honest if nothing covers it up.
  */
 
-type Slot = "carousel" | "reel"
+type Slot = "carousel" | "reel" | "single"
 
 /**
  * Below these counts a post is not worth making: a three-job carousel reads as
@@ -38,10 +38,24 @@ type Slot = "carousel" | "reel"
 const SLOT_RULES: Record<Slot, { minimum: number; limit: number }> = {
   carousel: { minimum: 4, limit: 6 },
   reel: { minimum: 5, limit: 5 },
+  /**
+   * One job, one card.
+   *
+   * The carousel minimum of four is why the job feed has never posted: at the
+   * time of writing exactly four listings are card-ready, so a carousel could
+   * run once and then never again. A single card needs one, which turns a
+   * steady trickle of real vacancies — nine employer posts in the last thirty
+   * days — into a postable slot.
+   *
+   * It is the only content the account carries that a seeker can act on the
+   * same day, so it is worth posting one at a time rather than waiting for a
+   * set of four that may never arrive.
+   */
+  single: { minimum: 1, limit: 1 },
 }
 
 function isSlot(value: string): value is Slot {
-  return value === "carousel" || value === "reel"
+  return value === "carousel" || value === "reel" || value === "single"
 }
 
 export async function GET(req: NextRequest) {
@@ -55,7 +69,7 @@ export async function GET(req: NextRequest) {
   const slotParam = params.get("slot") ?? "carousel"
   if (!isSlot(slotParam)) {
     return NextResponse.json(
-      { error: `Unknown slot "${slotParam}". Expected "carousel" or "reel".` },
+      { error: `Unknown slot "${slotParam}". Expected "carousel", "reel" or "single".` },
       { status: 400 },
     )
   }
@@ -192,6 +206,17 @@ export async function GET(req: NextRequest) {
       // From SITE_URL, not a second hardcoded host: a caption that links to
       // a redirecting URL is the same mistake that cost the canonicals.
       url: `${SITE_URL}/hi/jobs/${job.id}`,
+      /**
+       * A permanent link, because the one above is not.
+       *
+       * A job page 404s the moment its listing expires — `isJobLive` sees to
+       * that — while a Facebook post carrying the link lives for ever. Thirty
+       * days after posting, `url` is a dead end and this still shows the
+       * seeker every open job of the same kind in the same city.
+       */
+      searchUrl:
+        `${SITE_URL}/hi/jobs?category=${encodeURIComponent(job.category.slug)}` +
+        `&city=${encodeURIComponent(job.city.slug)}`,
     }))
 
   const ready = jobs.length >= rules.minimum
